@@ -1,0 +1,1591 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Pearlbay Attendance</title>
+    <meta name="theme-color" content="#1A3D63" />
+    <meta name="application-name" content="Pearlbay Attendance" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Pearlbay" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+    <style>
+      html,
+      body {
+        background: #f6fafd;
+      }
+      :root {
+        --bg: #f6fafd;
+        --card: #ffffff;
+        --tx: #0a1931;
+        --mu: #4f6b87;
+        --ac: #1a3d63;
+        --ac2: #1a3d63;
+        --hl: #4a7fa7;
+        --dk: #0a1931;
+        --bd: #b3cfe5;
+        --ok: #1e6b49;
+        --bad: #c0392b;
+        --sh: none;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          16px/1.45 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        background: var(--bg);
+        color: var(--tx);
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 16px 16px 60px;
+      }
+      .top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 18px;
+        color: #fff;
+        background: linear-gradient(135deg, var(--ac), var(--ac2));
+        box-shadow: 0 2px 14px rgba(10, 90, 50, 0.3);
+      }
+      .top:empty {
+        display: none;
+      }
+      .top small {
+        display: block;
+        opacity: 0.85;
+      }
+      .grow {
+        flex: 1;
+      }
+      img.logo {
+        display: block;
+        object-fit: contain;
+        background: #fff;
+        padding: 3px;
+      }
+      .logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.22);
+        display: grid;
+        place-items: center;
+        font-size: 1.3rem;
+        color: #fff;
+        text-decoration: none;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 18px;
+        padding: 18px;
+        margin: 14px 0;
+        box-shadow: var(--sh);
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+      }
+      h3 {
+        font-size: 1rem;
+      }
+      input,
+      select,
+      textarea {
+        font: inherit;
+        width: 100%;
+        margin: 4px 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--bd);
+        background: var(--bg);
+        color: var(--tx);
+        outline: none;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--ac);
+        box-shadow: 0 0 0 3px rgba(15, 157, 88, 0.18);
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        padding: 12px 18px;
+        border-radius: 12px;
+        border: 0;
+        cursor: pointer;
+        color: #fff;
+        background: linear-gradient(135deg, var(--ac), var(--ac2));
+        transition:
+          transform 0.1s,
+          opacity 0.2s;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:hover {
+        opacity: 0.92;
+      }
+      button.ghost {
+        background: transparent;
+        color: var(--ac);
+        border: 1.5px solid var(--ac);
+      }
+      button.light {
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+      }
+      button.sm {
+        padding: 6px 12px;
+        font-size: 0.85rem;
+        border-radius: 9px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .row > * {
+        flex: 1;
+        min-width: 130px;
+      }
+      .row > button {
+        flex: 0 0 auto;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 2px;
+      }
+      .tabs button {
+        flex: 0 0 auto;
+        background: var(--card);
+        color: var(--tx);
+        border: 1px solid var(--bd);
+        box-shadow: var(--sh);
+      }
+      .tabs button.on {
+        background: linear-gradient(135deg, var(--ac), var(--ac2));
+        color: #fff;
+        border: 0;
+      }
+      .mu {
+        color: var(--mu);
+        font-size: 0.9rem;
+      }
+      .err {
+        color: var(--bad);
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 99px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: rgba(15, 157, 88, 0.12);
+        color: var(--ac);
+        white-space: nowrap;
+      }
+      .badge.ok {
+        background: rgba(18, 163, 107, 0.14);
+        color: var(--ok);
+      }
+      .badge.bad {
+        background: rgba(229, 72, 77, 0.14);
+        color: var(--bad);
+      }
+      .hero {
+        text-align: center;
+        color: #fff;
+        padding: 34px 20px;
+        border-radius: 24px;
+        background: linear-gradient(135deg, var(--ac), var(--ac2));
+        box-shadow: 0 10px 30px rgba(15, 157, 88, 0.35);
+      }
+      .hero p {
+        opacity: 0.9;
+        margin: 6px auto 14px;
+        max-width: 420px;
+      }
+      .hero .logo {
+        margin: 0 auto 12px;
+        width: 64px;
+        height: 64px;
+        font-size: 2rem;
+        border-radius: 20px;
+      }
+      .portals {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 14px;
+        margin-top: 16px;
+      }
+      a.portal {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 20px;
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 18px;
+        color: var(--tx);
+        text-decoration: none;
+        box-shadow: var(--sh);
+        transition: transform 0.15s;
+      }
+      a.portal:hover {
+        transform: translateY(-3px);
+      }
+      a.portal b {
+        font-size: 1.1rem;
+      }
+      .ico {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        font-size: 1.6rem;
+        background: rgba(15, 157, 88, 0.12);
+        margin-bottom: 6px;
+      }
+      .auth {
+        max-width: 440px;
+        margin: 24px auto;
+      }
+      .bigin {
+        font:
+          800 1.8rem ui-monospace,
+          monospace;
+        letter-spacing: 0.35em;
+        text-align: center;
+        text-transform: uppercase;
+        padding: 16px;
+      }
+      .codes {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+      }
+      .code {
+        font:
+          800 2.6rem ui-monospace,
+          monospace;
+        letter-spacing: 0.22em;
+        color: var(--ac);
+      }
+      .live {
+        border: 2px solid var(--ok);
+      }
+      .item {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--bd);
+        flex-wrap: wrap;
+      }
+      .item:last-child {
+        border: 0;
+      }
+      .wrap {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--bd);
+        white-space: nowrap;
+      }
+      th {
+        color: var(--mu);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        background: #20223a;
+        color: #fff;
+        padding: 12px 18px;
+        border-radius: 12px;
+        z-index: 60;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+        max-width: 90%;
+      }
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 10, 30, 0.6);
+        z-index: 40;
+        overflow: auto;
+        padding: 12px;
+      }
+      .sheet {
+        max-width: 920px;
+        margin: 16px auto;
+      }
+      details summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+      @media print {
+        #top,
+        main,
+        .toast,
+        .noprint {
+          display: none !important;
+        }
+        .modal {
+          position: static;
+          background: #fff;
+          padding: 0;
+        }
+        .sheet {
+          box-shadow: none;
+          border: 0;
+          color: #000;
+        }
+      }
+      /* ===== Pearlbay light theme (palette: #0A1931 #1A3D63 #4A7FA7 #B3CFE5 #F6FAFD) ===== */
+      html {
+        color-scheme: light;
+      }
+      a {
+        color: var(--ac);
+      }
+      body {
+        background: var(--bg);
+        color: var(--tx);
+      }
+      .top {
+        background: var(--ac);
+        box-shadow: none;
+        border-bottom: 0;
+        color: #f6fafd;
+      }
+      .top small {
+        color: #b3cfe5;
+        opacity: 1;
+      }
+      img.logo {
+        background: transparent;
+        padding: 0;
+        border-radius: 10px;
+      }
+      .logo {
+        background: var(--ac);
+      }
+      .card,
+      a.portal {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        box-shadow: 0 2px 10px rgba(10, 25, 49, 0.06);
+        color: var(--tx);
+      }
+      a.portal:hover {
+        border-color: var(--hl);
+      }
+      .ico {
+        background: #e6f0f8;
+      }
+      input,
+      select,
+      textarea {
+        background: var(--bg);
+        border: 1px solid var(--bd);
+        color: var(--tx);
+      }
+      input::placeholder,
+      textarea::placeholder {
+        color: #7f96ad;
+      }
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--hl);
+        box-shadow: 0 0 0 3px rgba(74, 127, 167, 0.25);
+      }
+      button {
+        background: var(--ac);
+        color: #f6fafd;
+      }
+      button:hover {
+        background: var(--dk);
+        opacity: 1;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.ghost {
+        background: transparent;
+        color: var(--ac);
+        border: 1.5px solid var(--ac);
+      }
+      button.ghost:hover {
+        background: var(--ac);
+        color: #f6fafd;
+      }
+      button.light {
+        background: rgba(246, 250, 253, 0.18);
+        color: #f6fafd;
+      }
+      button.danger {
+        background: transparent;
+        color: var(--bad);
+        border: 1.5px solid var(--bad);
+      }
+      button.danger:hover {
+        background: rgba(192, 57, 43, 0.08);
+      }
+      .badge {
+        background: #e6f0f8;
+        color: var(--ac);
+      }
+      .badge.ok {
+        background: #e1f2e9;
+        color: var(--ok);
+      }
+      .badge.bad {
+        background: #fbe7e4;
+        color: var(--bad);
+      }
+      .code {
+        color: var(--ac);
+      }
+      .live {
+        border: 2px solid var(--hl);
+      }
+      .err {
+        color: var(--bad);
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .toast {
+        background: var(--dk);
+        color: #f6fafd;
+      }
+      .modal {
+        background: rgba(10, 25, 49, 0.55);
+      }
+      .hero {
+        background: linear-gradient(160deg, #1a3d63, #4a7fa7);
+        box-shadow: none;
+        border: 0;
+        color: #f6fafd;
+        padding: 30px 20px;
+      }
+      .hero img.logo {
+        width: 84px;
+        height: 84px;
+        border-radius: 22px;
+        margin: 0 auto 12px;
+      }
+      .hero h1 {
+        margin: 0 0 2px;
+      }
+      .hero .brand {
+        letter-spacing: 0.18em;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: #b3cfe5;
+        margin: 0 auto 4px;
+        opacity: 1;
+      }
+      .hero .tag {
+        font-family: Georgia, serif;
+        font-style: italic;
+        font-size: 1.05rem;
+        opacity: 1;
+        margin: 10px auto 16px;
+      }
+      .dl {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #f6fafd;
+        color: var(--dk);
+        padding: 13px 22px;
+        border-radius: 14px;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+      .dl:hover {
+        background: #fff;
+      }
+      .dl svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .dl.ghost {
+        background: transparent;
+        color: var(--ac);
+        border: 1.5px solid var(--ac);
+      }
+      .dl.ghost:hover {
+        background: var(--ac);
+        color: #f6fafd;
+      }
+      main {
+        padding-bottom: 96px;
+      }
+      .item,
+      th,
+      td {
+        border-bottom-color: var(--bd);
+      }
+      .evrow {
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+      .evc {
+        flex: 0 0 250px;
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 16px;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .evc:hover {
+        border-color: var(--hl);
+      }
+      .evc img,
+      .evph {
+        display: block;
+        width: 100%;
+        height: 140px;
+        object-fit: cover;
+        background: #b3cfe5;
+      }
+      .evb {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .ls {
+        margin-top: 6px;
+      }
+      .av {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        padding: 0;
+        background: #b3cfe5;
+        color: var(--dk);
+        font-weight: 700;
+        flex: 0 0 auto;
+      }
+      .av:hover {
+        background: #f6fafd;
+      }
+      .bell {
+        position: relative;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        padding: 0;
+        background: transparent;
+        border: 1px solid rgba(179, 207, 229, 0.5);
+        flex: 0 0 auto;
+        display: grid;
+        place-items: center;
+      }
+      .bell:hover {
+        background: rgba(246, 250, 253, 0.12);
+      }
+      .bell svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: #f6fafd;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .bell i {
+        position: absolute;
+        top: 6px;
+        right: 7px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ff8a80;
+        border: 2px solid var(--ac);
+      }
+      .bn {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 980px;
+        z-index: 20;
+        display: flex;
+        background: #fff;
+        border-top: 1px solid var(--bd);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -4px 16px rgba(10, 25, 49, 0.06);
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      }
+      .bn button {
+        flex: 1;
+        min-width: 0;
+        background: none;
+        color: #6b84a0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 6px 2px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        border-radius: 12px;
+        position: relative;
+      }
+      .bn button:hover {
+        background: none;
+        color: var(--ac);
+      }
+      .bn button.on {
+        color: var(--ac);
+      }
+      .bn button.on svg {
+        stroke: var(--hl);
+      }
+      .bn svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .wl {
+        font-size: 1.5rem;
+        margin: 6px 0 2px;
+      }
+      .hcard {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin: 14px 0;
+      }
+      .st {
+        background: var(--card);
+        border: 1px solid var(--bd);
+        border-radius: 16px;
+        padding: 14px;
+        text-align: center;
+      }
+      .st b {
+        display: block;
+        font-size: 1.5rem;
+      }
+      .st span {
+        font-size: 0.8rem;
+        color: var(--mu);
+      }
+      .bar {
+        height: 8px;
+        border-radius: 6px;
+        background: #dbe9f3;
+        margin: 6px 0;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--hl);
+        border-radius: 6px;
+      }
+      .pav {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: var(--ac);
+        color: #f6fafd;
+        display: grid;
+        place-items: center;
+        font-size: 2rem;
+        font-weight: 800;
+        margin: 0 auto 10px;
+      }
+      .more {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      .more button {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        text-align: left;
+        background: var(--card);
+        color: var(--tx);
+        border: 1px solid var(--bd);
+        padding: 16px;
+        border-radius: 16px;
+        position: relative;
+      }
+      .more button:hover {
+        border-color: var(--hl);
+        background: #e6f0f8;
+        color: var(--tx);
+      }
+      .more svg {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: var(--hl);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .tt {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--bd);
+      }
+      .tt:last-child {
+        border: 0;
+      }
+      .tt .dy {
+        flex: 0 0 46px;
+        font-weight: 800;
+        color: var(--hl);
+      }
+      .next {
+        background: var(--ac);
+        border: 0;
+        color: #f6fafd;
+      }
+      .next .mu {
+        color: #b3cfe5;
+      }
+      .next button.ghost {
+        color: #f6fafd;
+        border-color: #b3cfe5;
+      }
+      .next button.ghost:hover {
+        background: #f6fafd;
+        color: var(--ac);
+      }
+      .steps {
+        padding-left: 20px;
+        margin: 8px 0;
+      }
+      .steps li {
+        margin: 8px 0;
+      }
+      @media (max-width: 420px) {
+        .more {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stats {
+          gap: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="top" class="top"></div>
+    <main id="app"></main>
+    <script>
+      // Paste your Supabase project values here (Project Settings > API)
+      const SB_URL = "https://prbhajjdbpessdwordam.supabase.co";
+      const SB_KEY = "sb_publishable_HQACfR-tKw94cr-WreT00g_O3nooakd";
+
+      const sb = supabase.createClient(SB_URL, SB_KEY);
+      const app = document.getElementById("app");
+      const topEl = document.getElementById("top");
+      let poll, dip;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        dip = e;
+        const b = document.getElementById("inst");
+        if (b) b.hidden = false;
+      });
+      function toast(m) {
+        const d = document.createElement("div");
+        d.className = "toast";
+        d.textContent = m;
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), 3500);
+      }
+      const $ = (s, r = app) => r.querySelector(s);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const fmt = (d) => (d ? new Date(d).toLocaleString() : "—");
+      const left = (d) =>
+        d && new Date(d) > new Date()
+          ? "valid until " + new Date(d).toLocaleTimeString()
+          : "EXPIRED";
+      const portals = {
+        student: "Student portal",
+        lecturer: "Lecturer portal",
+        registry: "Registry portal",
+      };
+      const route = () => {
+        const p = location.hash.replace(/^#\/?/, "");
+        return portals[p] ? p : null;
+      };
+      const lectureName = (c, t) => `${c.code} ${c.name}${t ? " - " + t : ""}`;
+      const csvDownload = (name, rows) => {
+        const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob(
+            ["\ufeff" + rows.map((r) => r.map(q).join(",")).join("\n")],
+            { type: "text/csv" },
+          ),
+        );
+        a.download = name;
+        a.click();
+      };
+
+      async function render() {
+        clearInterval(poll);
+        topEl.innerHTML = "";
+        const p = route();
+        if (!p) return home();
+        const {
+          data: { session },
+        } = await sb.auth.getSession();
+        if (!session) return loginView(p);
+        const { data: me } = await sb
+          .from("profiles")
+          .select("*")
+          .eq("id", session.user.id)
+          .single();
+        if (!me || me.role !== p) {
+          await sb.auth.signOut();
+          return loginView(
+            p,
+            "This account does not have access to the " + portals[p] + ".",
+          );
+        }
+        ({
+          student: studentView,
+          lecturer: lecturerView,
+          registry: registryView,
+        })[p](me);
+      }
+      window.addEventListener("hashchange", render);
+
+      function home() {
+        app.innerHTML = `<div class="hero"><img class="logo" src="icon-192.png" alt="Pearlbay"><h1>Attendance</h1><p>Sign in to lectures with a short code. Fast, simple and recorded automatically.</p>
+    <button class="light" id="inst" ${dip ? "" : "hidden"}>Install app on this device</button>
+    ${/iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone ? "<p>On iPhone: tap Share, then Add to Home Screen.</p>" : ""}</div>
+    <div class="portals">${[
+      [
+        "student",
+        "🎓",
+        "Students",
+        "Sign in to your lectures and see your attendance",
+      ],
+      [
+        "lecturer",
+        "📖",
+        "Lecturers",
+        "Start sessions, share codes, download sheets",
+      ],
+      ["registry", "🏛️", "Registry", "Manage people, courses and all records"],
+    ]
+      .map(
+        ([k, i, t, d]) =>
+          `<a class="portal" href="#/${k}"><span class="ico">${i}</span><b>${t}</b><span class="mu">${d}</span></a>`,
+      )
+      .join("")}</div>`;
+        if ($("#inst"))
+          $("#inst").onclick = async () => {
+            dip.prompt();
+            await dip.userChoice;
+            dip = null;
+            $("#inst").hidden = true;
+          };
+      }
+      function setTop(me, p) {
+        topEl.innerHTML = `<a href="#/"><img class="logo" src="icon-192.png" alt="Pearlbay"></a><div class="grow"><b>${portals[p]}</b><small>${esc(me.full_name)}</small></div><button class="light sm" id="out">Sign out</button>`;
+        document.getElementById("out").onclick = async () => {
+          await sb.auth.signOut();
+          render();
+        };
+      }
+
+      function loginView(p, msg) {
+        let signup = false;
+        const draw = () => {
+          app.innerHTML = `<div class="auth"><a href="#/" class="mu">← All portals</a><div class="card"><div class="ico">${{ student: "🎓", lecturer: "📖", registry: "🏛️" }[p]}</div>
+      <h2>${portals[p]}</h2><p class="mu">${signup ? "First time? Use the email the registry added for you and choose a password." : "Login to continue."}</p>
+      <form id="f"><input id="e" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password (min 8 characters)" minlength="8" required>
+      <p class="${msg && msg.startsWith("Check") ? "ok" : "err"}" id="m">${esc(msg || "")}</p><button style="width:100%">${signup ? "Create password" : "Login"}</button></form>
+      <p class="mu" style="text-align:center"><a href="#" id="t">${signup ? "Already activated? Login" : "First time? Activate your account"}</a></p></div></div>`;
+          $("#t").onclick = (e) => {
+            e.preventDefault();
+            signup = !signup;
+            msg = "";
+            draw();
+          };
+          $("#f").onsubmit = async (e) => {
+            e.preventDefault();
+            $("#m").textContent = "";
+            const email = $("#e").value.trim().toLowerCase(),
+              password = $("#pw").value;
+            const r = signup
+              ? await sb.auth.signUp({ email, password })
+              : await sb.auth.signInWithPassword({ email, password });
+            if (r.error) {
+              $("#m").className = "err";
+              $("#m").textContent = /database error/i.test(r.error.message)
+                ? "This email is not registered. Ask the registry to add you first."
+                : r.error.message;
+              return;
+            }
+            if (signup && !r.data.session) {
+              $("#m").className = "ok";
+              $("#m").textContent = "Check your email to confirm, then login.";
+              return;
+            }
+            render();
+          };
+        };
+        draw();
+      }
+
+      async function studentView(me) {
+        setTop(me, "student");
+        app.innerHTML = `<div class="card"><h2>Lecture attendance</h2>
+    <p class="mu">Enter the 6-character code shown by your lecturer. Use the start code when the lecture begins and the end code when it finishes. Codes expire after a few minutes.</p>
+    <input id="c" class="bigin" placeholder="······" maxlength="6" autocomplete="off" autocapitalize="characters">
+    <div class="row"><button id="in">Sign in to lecture</button><button id="outb" class="ghost">Sign out of lecture</button></div><p id="m"></p></div>
+    <div class="card"><h2>My attendance</h2><div id="h"></div></div>`;
+        const go = (fn) => async () => {
+          const { data, error } = await sb.rpc(fn, { p_code: $("#c").value });
+          $("#m").className = error ? "err" : "ok";
+          $("#m").textContent = error
+            ? error.message
+            : (fn === "check_in" ? "✓ Signed in to " : "✓ Signed out of ") +
+              data;
+          if (!error) {
+            $("#c").value = "";
+            hist();
+          }
+        };
+        $("#in").onclick = go("check_in");
+        $("#outb").onclick = go("check_out");
+        async function hist() {
+          const { data = [] } = await sb.rpc("my_history");
+          $("#h").innerHTML =
+            data
+              .map(
+                (
+                  r,
+                ) => `<div class="item"><div class="grow"><b>${esc(r.lecture)}</b><div class="mu">${esc(r.lecturer)} · ${fmt(r.checked_in_at)}</div></div>
+      <span class="badge ${r.checked_out_at ? "ok" : ""}">${r.checked_out_at ? "Completed" : "Signed in"}</span></div>`,
+              )
+              .join("") || '<p class="mu">No attendance yet.</p>';
+        }
+        hist();
+      }
+
+      async function lecturerView(me) {
+        setTop(me, "lecturer");
+        const { data: cl = [] } = await sb
+          .from("course_lecturers")
+          .select("course:courses(id,code,name)")
+          .eq("email", me.email);
+        const courses = cl.map((x) => x.course);
+        app.innerHTML =
+          `<div class="card"><h2>Start a lecture</h2>` +
+          (courses.length
+            ? `<form class="row" id="f"><select id="co">${courses.map((c) => `<option value="${c.id}">${esc(c.code + " " + c.name)}</option>`).join("")}</select>
+     <input id="t" placeholder="Topic, e.g. Week 8 (optional)"><input id="mn" type="number" min="1" max="120" value="10" title="Minutes each code stays valid"><button>Start</button></form>
+     <p class="mu">The number is how many minutes each code stays valid.</p>`
+            : '<p class="mu">No courses assigned to you yet. Ask the registry.</p>') +
+          `</div><div id="s"></div><div class="card"><h2>Daily attendance sheets</h2><div id="sh"></div></div><div class="card"><h2>All records</h2><div id="r"></div></div>`;
+        const mins = () => +($("#mn") ? $("#mn").value : 10) || 10;
+        if ($("#f"))
+          $("#f").onsubmit = async (e) => {
+            e.preventDefault();
+            const { error } = await sb.rpc("start_session", {
+              p_course: $("#co").value,
+              p_title: $("#t").value,
+              p_minutes: mins(),
+            });
+            if (error) return toast(error.message);
+            $("#t").value = "";
+            load();
+            sheets($("#sh"), false);
+          };
+        async function load() {
+          const { data = [] } = await sb
+            .from("sessions")
+            .select("*,course:courses(code,name),attendance(count)")
+            .is("ended_at", null)
+            .order("created_at", { ascending: false });
+          $("#s").innerHTML = data
+            .map(
+              (
+                s,
+              ) => `<div class="card live"><div class="row"><h3 class="grow">${esc(lectureName(s.course, s.title))}</h3><span class="badge ok">LIVE · ${s.attendance[0].count} signed in</span></div>
+      <div class="codes"><div><div class="mu">START CODE</div><div class="code">${s.start_code}</div><span class="badge" data-exp="${s.start_expires_at}"></span></div>
+      ${s.end_expires_at ? `<div><div class="mu">END CODE</div><div class="code">${s.end_code}</div><span class="badge" data-exp="${s.end_expires_at}"></span></div>` : ""}</div>
+      <div class="row" style="margin-top:12px"><button class="sm ghost" data-a="start" data-id="${s.id}">New start code</button>
+      <button class="sm" data-a="end" data-id="${s.id}">${s.end_expires_at ? "New end code" : "Show end code"}</button>
+      <button class="sm ghost" data-a="close" data-id="${s.id}">Close session</button></div></div>`,
+            )
+            .join("");
+          app.querySelectorAll("[data-a]").forEach(
+            (b) =>
+              (b.onclick = async () => {
+                const a = b.dataset.a;
+                const { error } =
+                  a === "close"
+                    ? await sb.rpc("close_session", { p_session: b.dataset.id })
+                    : await sb.rpc("renew_code", {
+                        p_session: b.dataset.id,
+                        p_kind: a,
+                        p_minutes: mins(),
+                      });
+                if (error) toast(error.message);
+                load();
+                if (a === "close") {
+                  sheets($("#sh"), false);
+                  records($("#r"), false);
+                }
+              }),
+          );
+        }
+        load();
+        poll = setInterval(load, 15000);
+        sheets($("#sh"), false);
+        records($("#r"), false);
+      }
+
+      async function sheets(el, isReg) {
+        const { data: ss = [], error } = await sb
+          .from("sessions")
+          .select(
+            "id,course_id,title,created_at,course:courses(code,name),lecturer:profiles(full_name),attendance(count)",
+          )
+          .order("created_at", { ascending: false })
+          .limit(300);
+        if (error) {
+          el.textContent = error.message;
+          return;
+        }
+        el.innerHTML =
+          '<input id="sq" placeholder="Search by course, lecture, lecturer or date"><div id="sl"></div>';
+        const draw = () => {
+          const q = $("#sq", el).value.toLowerCase();
+          $("#sl", el).innerHTML =
+            ss
+              .filter((s) =>
+                (
+                  lectureName(s.course, s.title) +
+                  s.lecturer.full_name +
+                  new Date(s.created_at).toLocaleDateString()
+                )
+                  .toLowerCase()
+                  .includes(q),
+              )
+              .map(
+                (s) =>
+                  `<div class="item"><div class="grow"><b>${esc(lectureName(s.course, s.title))}</b><div class="mu">${new Date(s.created_at).toLocaleString()}${isReg ? " · " + esc(s.lecturer.full_name) : ""}</div></div>
+      <span class="badge">${s.attendance[0].count} present</span><button class="sm" data-s="${s.id}">Open sheet</button></div>`,
+              )
+              .join("") || '<p class="mu">No sessions yet.</p>';
+          el.querySelectorAll("[data-s]").forEach(
+            (b) =>
+              (b.onclick = () =>
+                openSheet(ss.find((x) => x.id === b.dataset.s))),
+          );
+        };
+        $("#sq", el).oninput = draw;
+        draw();
+      }
+
+      async function openSheet(s) {
+        const [a, e] = await Promise.all([
+          sb
+            .from("attendance")
+            .select(
+              "checked_in_at,checked_out_at,student:profiles(email,full_name,student_no)",
+            )
+            .eq("session_id", s.id),
+          sb
+            .from("enrollments")
+            .select("email,person:people(full_name,student_no)")
+            .eq("course_id", s.course_id),
+        ]);
+        const att = new Map((a.data || []).map((r) => [r.student.email, r]));
+        const rows = (e.data || []).map((r) => ({
+          no: (r.person && r.person.student_no) || "",
+          name: (r.person && r.person.full_name) || r.email,
+          email: r.email,
+          r: att.get(r.email),
+        }));
+        att.forEach((r, em) => {
+          if (!rows.some((x) => x.email === em))
+            rows.push({
+              no: r.student.student_no || "",
+              name: r.student.full_name,
+              email: em,
+              r,
+            });
+        });
+        rows.sort(
+          (x, y) => x.no.localeCompare(y.no) || x.name.localeCompare(y.name),
+        );
+        const present = rows.filter((x) => x.r).length,
+          title = lectureName(s.course, s.title),
+          when = new Date(s.created_at).toLocaleDateString();
+        const m = document.createElement("div");
+        m.className = "modal";
+        m.innerHTML = `<div class="card sheet"><div class="row"><h2 class="grow">${esc(title)}</h2><button class="sm ghost noprint" id="x">Close</button></div>
+    <p class="mu">${when} · Lecturer: ${esc(s.lecturer.full_name)} · Present ${present} of ${rows.length}</p>
+    <div class="row noprint" style="margin-bottom:10px"><button id="dl">Download CSV (Excel)</button><button id="pr" class="ghost">Print / Save as PDF</button></div>
+    <div class="wrap"><table><tr><th>#</th><th>Student no.</th><th>Name</th><th>Status</th><th>Signed in</th><th>Signed out</th></tr>${rows
+      .map(
+        (x, i) =>
+          `<tr><td>${i + 1}</td><td>${esc(x.no)}</td><td>${esc(x.name)}</td><td><span class="badge ${x.r ? "ok" : "bad"}">${x.r ? "Present" : "Absent"}</span></td><td>${x.r ? fmt(x.r.checked_in_at) : ""}</td><td>${x.r ? fmt(x.r.checked_out_at) : ""}</td></tr>`,
+      )
+      .join("")}</table></div></div>`;
+        document.body.appendChild(m);
+        m.querySelector("#x").onclick = () => m.remove();
+        m.querySelector("#pr").onclick = () => window.print();
+        m.querySelector("#dl").onclick = () =>
+          csvDownload(
+            `attendance_${s.course.code}_${s.created_at.slice(0, 10)}.csv`.replace(
+              /\s+/g,
+              "_",
+            ),
+            [
+              [
+                "Lecture",
+                "Date",
+                "Lecturer",
+                "Student no",
+                "Name",
+                "Email",
+                "Status",
+                "Signed in",
+                "Signed out",
+              ],
+            ].concat(
+              rows.map((x) => [
+                title,
+                when,
+                s.lecturer.full_name,
+                x.no,
+                x.name,
+                x.email,
+                x.r ? "Present" : "Absent",
+                x.r ? fmt(x.r.checked_in_at) : "",
+                x.r ? fmt(x.r.checked_out_at) : "",
+              ]),
+            ),
+          );
+      }
+
+      async function records(el, showLecturer) {
+        const { data = [], error } = await sb
+          .from("attendance")
+          .select(
+            "checked_in_at,checked_out_at,student:profiles(full_name,student_no),session:sessions(title,created_at,course:courses(code,name),lecturer:profiles(full_name))",
+          )
+          .order("checked_in_at", { ascending: false })
+          .limit(3000);
+        if (error) {
+          el.textContent = error.message;
+          return;
+        }
+        const rows = data.map((r) => ({
+          lec: lectureName(r.session.course, r.session.title),
+          lr: r.session.lecturer.full_name,
+          date: new Date(r.session.created_at).toLocaleDateString(),
+          name: r.student.full_name,
+          no: r.student.student_no,
+          i: fmt(r.checked_in_at),
+          o: fmt(r.checked_out_at),
+        }));
+        el.innerHTML = `<div class="row"><input id="ft" placeholder="Filter by lecture / course"><input id="fl" placeholder="Filter by lecturer" ${showLecturer ? "" : "hidden"}><button id="csv" class="ghost">Download CSV</button></div><div class="wrap" id="tb"></div>`;
+        let view = rows;
+        const draw = () => {
+          const t = $("#ft", el).value.toLowerCase(),
+            l = $("#fl", el).value.toLowerCase();
+          view = rows.filter(
+            (r) =>
+              r.lec.toLowerCase().includes(t) && r.lr.toLowerCase().includes(l),
+          );
+          $("#tb", el).innerHTML =
+            "<table><tr><th>Lecture</th><th>Lecturer</th><th>Date</th><th>Student</th><th>Student no.</th><th>In</th><th>Out</th></tr>" +
+            view
+              .map(
+                (r) =>
+                  `<tr><td>${esc(r.lec)}</td><td>${esc(r.lr)}</td><td>${r.date}</td><td>${esc(r.name)}</td><td>${esc(r.no)}</td><td>${r.i}</td><td>${r.o}</td></tr>`,
+              )
+              .join("") +
+            "</table>";
+        };
+        $("#ft", el).oninput = draw;
+        $("#fl", el).oninput = draw;
+        draw();
+        $("#csv", el).onclick = () =>
+          csvDownload(
+            "attendance.csv",
+            [
+              [
+                "Lecture",
+                "Lecturer",
+                "Date",
+                "Student",
+                "Student no",
+                "In",
+                "Out",
+              ],
+            ].concat(
+              view.map((r) => [r.lec, r.lr, r.date, r.name, r.no, r.i, r.o]),
+            ),
+          );
+      }
+
+      function registryView(me) {
+        setTop(me, "registry");
+        app.innerHTML = `<div class="tabs"><button data-t="shs">Daily sheets</button><button data-t="rec">All records</button><button data-t="ppl">People</button><button data-t="crs">Courses</button></div><div class="card" id="tab"></div>`;
+        const tabs = {
+          shs: (el) => {
+            el.innerHTML =
+              '<h2>Daily attendance sheets</h2><div id="sh"></div>';
+            sheets($("#sh", el), true);
+          },
+          rec: (el) => records(el, true),
+          ppl: peopleTab,
+          crs: coursesTab,
+        };
+        const open = (t) => {
+          app
+            .querySelectorAll("[data-t]")
+            .forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+          tabs[t]($("#tab"));
+        };
+        app
+          .querySelectorAll("[data-t]")
+          .forEach((b) => (b.onclick = () => open(b.dataset.t)));
+        open("shs");
+      }
+
+      async function peopleTab(el) {
+        const { data = [] } = await sb
+          .from("people")
+          .select("*")
+          .order("role")
+          .order("full_name");
+        el.innerHTML = `<h2>People</h2><p class="mu">Add every student, lecturer and registry member here. They then activate their own account with this email.</p>
+    <form class="row" id="pf"><input id="pe" type="email" placeholder="Email" required><input id="pn" placeholder="Full name" required><input id="ps" placeholder="Student no."><select id="pr"><option>student</option><option>lecturer</option><option>registry</option></select><button>Add</button></form>
+    <div class="row"><input id="pq" placeholder="Search people"><button class="ghost" id="imp">Import CSV</button></div><input type="file" id="fi" accept=".csv" hidden>
+    <p class="mu">CSV columns: email, full name, student no, role.</p><div class="wrap" id="pt"></div>`;
+        const draw = () => {
+          const q = $("#pq", el).value.toLowerCase();
+          $("#pt", el).innerHTML =
+            "<table><tr><th>Name</th><th>Email</th><th>Student no.</th><th>Role</th><th></th></tr>" +
+            data
+              .filter((p) =>
+                (p.full_name + p.email + (p.student_no || ""))
+                  .toLowerCase()
+                  .includes(q),
+              )
+              .map(
+                (
+                  p,
+                ) => `<tr><td>${esc(p.full_name)}</td><td>${esc(p.email)}</td><td>${esc(p.student_no)}</td><td>${p.role}</td>
+      <td><button class="sm ghost" data-e="${esc(p.email)}">Edit</button> <button class="sm ghost" data-d="${esc(p.email)}">Remove</button></td></tr>`,
+              )
+              .join("") +
+            "</table>";
+          el.querySelectorAll("[data-e]").forEach(
+            (b) =>
+              (b.onclick = async () => {
+                const p = data.find((x) => x.email === b.dataset.e);
+                const full_name = prompt("Full name", p.full_name);
+                if (full_name === null) return;
+                const student_no = prompt("Student no.", p.student_no || "");
+                if (student_no === null) return;
+                const role = prompt(
+                  "Role (student / lecturer / registry)",
+                  p.role,
+                );
+                if (!["student", "lecturer", "registry"].includes(role))
+                  return toast("Invalid role");
+                const { error } = await sb
+                  .from("people")
+                  .update({ full_name, student_no: student_no || null, role })
+                  .eq("email", p.email);
+                error ? toast(error.message) : peopleTab(el);
+              }),
+          );
+          el.querySelectorAll("[data-d]").forEach(
+            (b) =>
+              (b.onclick = async () => {
+                if (
+                  !confirm(
+                    "Remove " +
+                      b.dataset.d +
+                      "? This also removes their course links. Their past attendance stays.",
+                  )
+                )
+                  return;
+                const { error } = await sb
+                  .from("people")
+                  .delete()
+                  .eq("email", b.dataset.d);
+                error ? toast(error.message) : peopleTab(el);
+              }),
+          );
+        };
+        $("#pq", el).oninput = draw;
+        draw();
+        $("#pf", el).onsubmit = async (e) => {
+          e.preventDefault();
+          const { error } = await sb.from("people").insert({
+            email: $("#pe", el).value.trim().toLowerCase(),
+            full_name: $("#pn", el).value,
+            student_no: $("#ps", el).value || null,
+            role: $("#pr", el).value,
+          });
+          error ? toast(error.message) : peopleTab(el);
+        };
+        $("#imp", el).onclick = () => $("#fi", el).click();
+        $("#fi", el).onchange = async (e) => {
+          const lines = (await e.target.files[0].text())
+            .split(/\r?\n/)
+            .filter(Boolean);
+          const rows = lines
+            .map((l) => l.split(",").map((x) => x.trim().replace(/^"|"$/g, "")))
+            .filter((c) => c[0].includes("@"))
+            .map((c) => ({
+              email: c[0].toLowerCase(),
+              full_name: c[1],
+              student_no: c[2] || null,
+              role: ["lecturer", "registry"].includes(c[3]) ? c[3] : "student",
+            }));
+          const { error } = await sb.from("people").upsert(rows);
+          error
+            ? toast(error.message)
+            : (toast(rows.length + " people imported"), peopleTab(el));
+        };
+      }
+
+      async function coursesTab(el) {
+        const [c, l, en, pp] = await Promise.all([
+          sb.from("courses").select("*").order("code"),
+          sb.from("course_lecturers").select("*"),
+          sb.from("enrollments").select("*"),
+          sb
+            .from("people")
+            .select("email,full_name,student_no,role")
+            .order("full_name"),
+        ]);
+        const courses = c.data || [],
+          links = l.data || [],
+          enr = en.data || [],
+          people = pp.data || [];
+        const nm = (e) =>
+          (people.find((p) => p.email === e) || {}).full_name || e;
+        el.innerHTML =
+          `<h2>Courses</h2><form class="row" id="cf"><input id="cc" placeholder="Course code (e.g. 5COSC019)" required><input id="cn" placeholder="Course name" required><button>Add course</button></form>` +
+          courses
+            .map((co) => {
+              const ls = links.filter((x) => x.course_id === co.id),
+                es = enr.filter((x) => x.course_id === co.id);
+              const lecOpts = people
+                .filter(
+                  (p) =>
+                    p.role === "lecturer" &&
+                    !ls.some((x) => x.email === p.email),
+                )
+                .map(
+                  (p) =>
+                    `<option value="${esc(p.email)}">${esc(p.full_name)}</option>`,
+                )
+                .join("");
+              return `<div class="card"><div class="row"><h3>${esc(co.code + " " + co.name)}</h3><button class="sm ghost" data-ec="${co.id}">Edit</button><button class="sm ghost" data-dc="${co.id}">Delete</button></div>
+        <div class="mu">Lecturers (a course can have several)</div>
+        <div>${ls.map((x) => `${esc(nm(x.email))} <button class="sm ghost" data-rl="${co.id}|${esc(x.email)}">×</button>`).join(" &nbsp; ") || '<span class="mu">none yet</span>'}</div>
+        <div class="row"><select data-sel="${co.id}">${lecOpts}</select><button class="sm" data-al="${co.id}">Add lecturer</button></div>
+        <details><summary class="mu">Enrolled students (${es.length})</summary>
+          <div>${es.map((x) => `${esc(nm(x.email))} <button class="sm ghost" data-rs="${co.id}|${esc(x.email)}">×</button>`).join(" &nbsp; ")}</div>
+          <textarea rows="3" data-ta="${co.id}" placeholder="Paste student numbers or emails, one per line"></textarea>
+          <button class="sm" data-as="${co.id}">Enroll these students</button></details></div>`;
+            })
+            .join("");
+        const done = (r) => (r.error ? toast(r.error.message) : coursesTab(el));
+        $("#cf", el).onsubmit = async (e) => {
+          e.preventDefault();
+          done(
+            await sb.from("courses").insert({
+              code: $("#cc", el).value.trim(),
+              name: $("#cn", el).value.trim(),
+            }),
+          );
+        };
+        const on = (attr, fn) =>
+          el
+            .querySelectorAll(`[${attr}]`)
+            .forEach((b) => (b.onclick = () => fn(b.getAttribute(attr))));
+        on("data-al", (id) => {
+          const v = $(`[data-sel="${id}"]`, el).value;
+          if (v)
+            sb.from("course_lecturers")
+              .insert({ course_id: id, email: v })
+              .then(done);
+        });
+        on("data-rl", (v) => {
+          const [id, em] = v.split("|");
+          sb.from("course_lecturers")
+            .delete()
+            .eq("course_id", id)
+            .eq("email", em)
+            .then(done);
+        });
+        on("data-rs", (v) => {
+          const [id, em] = v.split("|");
+          sb.from("enrollments")
+            .delete()
+            .eq("course_id", id)
+            .eq("email", em)
+            .then(done);
+        });
+        on(
+          "data-dc",
+          (id) =>
+            confirm("Delete this course and its sessions and attendance?") &&
+            sb.from("courses").delete().eq("id", id).then(done),
+        );
+        on("data-ec", (id) => {
+          const co = courses.find((x) => x.id === id);
+          const code = prompt("Course code", co.code);
+          const name = code && prompt("Course name", co.name);
+          if (name)
+            sb.from("courses").update({ code, name }).eq("id", id).then(done);
+        });
+        on("data-as", (id) => {
+          const keys = $(`[data-ta="${id}"]`, el)
+            .value.split(/\r?\n|,/)
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+          const rows = keys
+            .map((k) =>
+              people.find(
+                (p) =>
+                  p.email === k || (p.student_no || "").toLowerCase() === k,
+              ),
+            )
+            .filter(Boolean)
+            .map((p) => ({ course_id: id, email: p.email }));
+          if (
+            keys.length > rows.length &&
+            !confirm(
+              keys.length -
+                rows.length +
+                " entries were not found in People and will be skipped. Continue?",
+            )
+          )
+            return;
+          sb.from("enrollments").upsert(rows).then(done);
+        });
+      }
+
+      setInterval(
+        () =>
+          document.querySelectorAll("[data-exp]").forEach((e) => {
+            const t = Math.round((new Date(e.dataset.exp) - Date.now()) / 1000);
+            e.textContent =
+              t > 0
+                ? "⏱ " +
+                  Math.floor(t / 60) +
+                  ":" +
+                  String(t % 60).padStart(2, "0") +
+                  " left"
+                : "Expired";
+            e.className = "badge " + (t > 0 ? "" : "bad");
+          }),
+        1000,
+      );
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+    </script>
+    <script src="extras.js"></script>
+  </body>
+</html>
