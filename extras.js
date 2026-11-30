@@ -486,9 +486,9 @@ const t12 = t => { const [h, m] = String(t).split(':').map(Number); return (h % 
 const dFmt = d => new Date(d + 'T00:00:00').toLocaleDateString([], { dateStyle: 'medium' });
 const ring = (pct, size = 116) => {
   pct = Math.max(0, Math.min(100, pct)); const h = size / 2, r = h - 10, c = 2 * Math.PI * r;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="#D5E5F1" stroke-width="10"/>
-    <circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="#1A3D63" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}" transform="rotate(-90 ${h} ${h})"/>
-    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="#0A1931" font-size="${size / 4.2}" font-weight="800">${pct}%</text></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="#1E3A63" stroke-width="10"/>
+    <circle cx="${h}" cy="${h}" r="${r}" fill="none" stroke="#B3CFE5" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}" transform="rotate(-90 ${h} ${h})"/>
+    <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" fill="#F6FAFD" font-size="${size / 4.2}" font-weight="800">${pct}%</text></svg>`;
 };
 
 // Notifications (built from upcoming events; nothing extra stored)
@@ -560,7 +560,7 @@ home = function () {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   app.innerHTML = `<div class="hero"><img class="logo" src="icon-192.png" alt="Pearlbay"><div class="brand">Attendance Management System</div><h1>Pearlbay Institute</h1><p class="tag">Track • Manage • Excel</p>
     <p>Sign in to lectures with a short code. Fast, simple and recorded automatically.</p>${installBtn(false)}
-    ${isStandalone() ? '' : `<p class="mu" style="margin:0;font-size:.8rem;color:#c9d3e0">${ios ? 'iPhone: tap Download app for the 3 quick steps.' : 'Works on Android, iPhone and computers. No app store needed.'}</p>`}</div>
+    ${isStandalone() ? '' : `<p class="mu" style="margin:0;font-size:.8rem;color:#b3cfe5">${ios ? 'iPhone: tap Download app for the 3 quick steps.' : 'Works on Android, iPhone and computers. No app store needed.'}</p>`}</div>
     <div class="portals">${[
       ['student', '🎓', 'Students', 'Join live sessions, see your timetable and track your attendance'],
       ['lecturer', '📖', 'Lecturers', 'Start sessions, share codes, manage modules and see attendance reports'],
@@ -793,6 +793,138 @@ registryView = function (me) {
     { id: 'evt', ...sub, fn: wrap(eventsTab) },
     { id: 'pwd', ...sub, fn: wrap(pwdTab) },
     { id: 'prf', ...sub, fn: el => profilePage(el, me) }]);
+};
+
+
+// ================= People: add / remove students, enrol in several courses, CSV import with courses =================
+function parseCsv(t) {
+  t = t.replace(/^﻿/, ''); const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim()));
+}
+const CSV_TEMPLATE = 'email,full name,student no,role,courses\nexample.student1@example.com,Example Student One,IIT2026001,student,5COSC019;5COSC020\nexample.student2@example.com,Example Student Two,IIT2026002,student,5COSC019\nexample.lecturer@example.com,Example Lecturer,,lecturer,\n';
+const chunks = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
+
+function enrolModal(p, courses, current, done) {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="card sheet" style="max-width:460px"><div class="row"><h2 class="grow">Courses</h2><button class="sm ghost" id="x">Close</button></div>
+    <p class="mu"><b>${esc(p.full_name)}</b> can be enrolled in as many courses as needed.</p>
+    <div>${courses.map(c => `<label class="item" style="cursor:pointer"><input type="checkbox" value="${c.id}" ${current.has(c.id) ? 'checked' : ''} style="width:auto;margin:0"><span class="grow">${esc(c.code + ' ' + c.name)}</span></label>`).join('') || '<p class="mu">No courses yet. Add courses first.</p>'}</div>
+    <button id="sv" style="width:100%;margin-top:12px">Save</button></div>`;
+  document.body.appendChild(m);
+  m.querySelector('#x').onclick = () => m.remove(); m.onclick = ev => { if (ev.target === m) m.remove(); };
+  m.querySelector('#sv').onclick = async () => {
+    const now = new Set([...m.querySelectorAll('input:checked')].map(i => i.value));
+    const add = [...now].filter(id => !current.has(id)), del = [...current].filter(id => !now.has(id));
+    if (add.length) { const { error } = await sb.from('enrollments').upsert(add.map(id => ({ course_id: id, email: p.email }))); if (error) return toast(error.message); }
+    for (const id of del) { const { error } = await sb.from('enrollments').delete().eq('course_id', id).eq('email', p.email); if (error) return toast(error.message); }
+    m.remove(); toast('Courses updated'); done();
+  };
+}
+
+peopleTab = async function (el) {
+  el.innerHTML = '<h2>People</h2><p class="mu">Loading…</p>';
+  let people, enr, courses;
+  try {
+    [people, enr, courses] = await Promise.all([
+      fetchAll((a, b) => sb.from('people').select('*').order('role').order('full_name').order('email').range(a, b)),
+      fetchAll((a, b) => sb.from('enrollments').select('course_id,email').order('email').order('course_id').range(a, b)),
+      sb.from('courses').select('id,code,name').order('code').then(r => r.data || [])]);
+  } catch (e) { el.innerHTML = `<h2>People</h2><p class="err">${esc(e.message)}</p>`; return; }
+  const cById = new Map(courses.map(c => [c.id, c])), byEmail = new Map();
+  enr.forEach(x => { if (!byEmail.has(x.email)) byEmail.set(x.email, new Set()); byEmail.get(x.email).add(x.course_id); });
+  const nS = people.filter(p => p.role === 'student').length, nL = people.filter(p => p.role === 'lecturer').length;
+  el.innerHTML = `<h2>People</h2><p class="mu">${nS} students, ${nL} lecturers. Add everyone here. They activate their own account with this email. A student can be in several courses.</p>
+    <form id="pf"><div class="row"><input id="pe" type="email" placeholder="Email" required><input id="pn" placeholder="Full name" required><input id="ps" placeholder="Student no."><select id="pr"><option>student</option><option>lecturer</option><option>registry</option></select></div>
+    <details><summary class="mu">Enrol in courses now (students only, optional)</summary><div id="pck">${courses.map(c => `<label class="item" style="cursor:pointer"><input type="checkbox" value="${c.id}" style="width:auto;margin:0"><span class="grow">${esc(c.code + ' ' + c.name)}</span></label>`).join('') || '<p class="mu">No courses yet.</p>'}</div></details>
+    <button style="margin-top:8px">Add person</button></form>
+    <div style="border-top:1px solid var(--bd);margin-top:16px;padding-top:14px"><h3>Import from CSV</h3>
+    <p class="mu">Columns: <b>email, full name, student no, role, courses</b>. In <b>courses</b> put the course codes of that student separated by <b>;</b> (for example <b>5COSC019;5COSC020</b>). Students are enrolled in those courses automatically. Course codes must already exist under Courses.</p>
+    <div class="row"><button id="imp">Choose CSV file</button><button class="ghost" id="tpl">Download template</button></div><input type="file" id="fi" accept=".csv,text/csv" hidden><div id="imres"></div></div>
+    <div style="border-top:1px solid var(--bd);margin-top:16px;padding-top:14px"><div class="row"><input id="pq" placeholder="Search name, email or student no."><select id="pf2"><option value="">All roles</option><option>student</option><option>lecturer</option><option>registry</option></select></div>
+    <div class="wrap" id="pt"></div></div>`;
+  const reload = () => peopleTab(el);
+  const draw = () => {
+    const q = $('#pq', el).value.toLowerCase(), rl = $('#pf2', el).value;
+    const hit = people.filter(p => (!rl || p.role === rl) && (p.full_name + ' ' + p.email + ' ' + (p.student_no || '')).toLowerCase().includes(q));
+    $('#pt', el).innerHTML = '<table><tr><th>Name</th><th>Email</th><th>Student no.</th><th>Role</th><th>Courses</th><th></th></tr>' +
+      hit.slice(0, 200).map(p => { const cs = [...(byEmail.get(p.email) || [])].map(id => (cById.get(id) || {}).code).filter(Boolean).sort().join(', ');
+        return `<tr><td>${esc(p.full_name)}</td><td>${esc(p.email)}</td><td>${esc(p.student_no)}</td><td>${p.role}</td><td>${p.role === 'student' ? esc(cs) || '<span class="mu">none</span>' : ''}</td>
+        <td><button class="sm ghost" data-e="${esc(p.email)}">Edit</button> ${p.role === 'student' ? `<button class="sm ghost" data-c="${esc(p.email)}">Courses</button> ` : ''}${p.role !== 'registry' ? `<button class="sm danger" data-d="${esc(p.email)}">Remove</button>` : ''}</td></tr>`; }).join('') + '</table>' +
+      (hit.length > 200 ? `<p class="mu">Showing the first 200 of ${hit.length}. Type in the search box to narrow down.</p>` : hit.length ? '' : '<p class="mu">No one found.</p>');
+  };
+  $('#pq', el).oninput = draw; $('#pf2', el).onchange = draw; draw();
+  $('#pt', el).onclick = async ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.e) {
+      const p = people.find(x => x.email === b.dataset.e);
+      const full_name = prompt('Full name', p.full_name); if (full_name === null) return;
+      const student_no = prompt('Student no.', p.student_no || ''); if (student_no === null) return;
+      const role = prompt('Role (student / lecturer / registry)', p.role);
+      if (!['student', 'lecturer', 'registry'].includes(role)) return toast('Invalid role');
+      const { error } = await sb.from('people').update({ full_name, student_no: student_no || null, role }).eq('email', p.email);
+      error ? toast(error.message) : reload();
+    } else if (b.dataset.c) {
+      const p = people.find(x => x.email === b.dataset.c);
+      enrolModal(p, courses, new Set(byEmail.get(p.email) || []), reload);
+    } else if (b.dataset.d) {
+      const p = people.find(x => x.email === b.dataset.d);
+      if (!confirm('Remove ' + p.full_name + ' (' + p.email + ')?\nTheir login and course links are deleted.')) return;
+      let r = await sb.rpc('registry_remove_person', { p_email: p.email, p_with_records: false });
+      if (r.error && /HAS_RECORDS/.test(r.error.message)) {
+        if (!confirm(p.full_name + ' has attendance records.\nDelete the student AND all their attendance records? This cannot be undone.')) return;
+        r = await sb.rpc('registry_remove_person', { p_email: p.email, p_with_records: true });
+      }
+      if (r.error) return toast(r.error.message.includes('registry_remove_person') ? 'Run database/update-student-management.sql in Supabase first.' : r.error.message);
+      toast('Removed'); reload();
+    }
+  };
+  $('#pf', el).onsubmit = async e => {
+    e.preventDefault(); const btn = e.submitter; btn.disabled = true;
+    const email = $('#pe', el).value.trim().toLowerCase(), role = $('#pr', el).value;
+    const { error } = await sb.from('people').insert({ email, full_name: $('#pn', el).value.trim(), student_no: $('#ps', el).value.trim() || null, role });
+    if (error) { btn.disabled = false; return toast(error.message); }
+    const ids = role === 'student' ? [...el.querySelectorAll('#pck input:checked')].map(i => i.value) : [];
+    if (ids.length) { const r = await sb.from('enrollments').upsert(ids.map(id => ({ course_id: id, email }))); if (r.error) toast(r.error.message); }
+    reload();
+  };
+  $('#tpl', el).onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([CSV_TEMPLATE], { type: 'text/csv' })); a.download = 'people-template.csv'; a.click(); };
+  $('#imp', el).onclick = () => $('#fi', el).click();
+  $('#fi', el).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const out = $('#imres', el), codes = new Map(courses.map(c => [c.code.toLowerCase(), c.id])), protectedEmails = new Set(people.filter(p => p.role === 'registry').map(p => p.email));
+    const map = new Map(), unknown = new Set(); let skipped = 0;
+    parseCsv(await f.text()).filter(c => c[0] && c[0].includes('@')).forEach(c => {
+      const email = c[0].toLowerCase();
+      if (protectedEmails.has(email)) { skipped++; return; }
+      const role = ['lecturer', 'registry'].includes((c[3] || '').toLowerCase()) ? c[3].toLowerCase() : 'student';
+      const o = map.get(email) || { email, full_name: c[1] || email, student_no: c[2] || null, role, ids: new Set() };
+      if (role === 'student') (c[4] || '').split(/[;,|\s]+/).filter(Boolean).forEach(code => { const id = codes.get(code.toLowerCase()); id ? o.ids.add(id) : unknown.add(code); });
+      map.set(email, o);
+    });
+    const list = [...map.values()], enrRows = [];
+    list.forEach(o => o.ids.forEach(id => enrRows.push({ course_id: id, email: o.email })));
+    if (!list.length) { out.innerHTML = '<p class="err">No valid rows found. The first column must be the email address.</p>'; e.target.value = ''; return; }
+    if (!confirm(`Import ${list.length} people and ${enrRows.length} course enrolments?`)) { e.target.value = ''; return; }
+    out.innerHTML = '<p class="mu">Importing…</p>';
+    try {
+      for (const part of chunks(list.map(o => ({ email: o.email, full_name: o.full_name, student_no: o.student_no, role: o.role })), 500)) { const { error } = await sb.from('people').upsert(part); if (error) throw error; }
+      for (const part of chunks(enrRows, 500)) { const { error } = await sb.from('enrollments').upsert(part); if (error) throw error; }
+    } catch (x) { out.innerHTML = `<p class="err">Import stopped: ${esc(x.message)}</p>`; e.target.value = ''; return; }
+    toast('Import finished');
+    await reload();
+    $('#imres', el).innerHTML = `<p class="ok">${list.length} people imported, ${enrRows.length} course enrolments added.</p>` +
+      (unknown.size ? `<p class="err">These course codes were not found and were skipped: ${[...unknown].map(esc).join(', ')}. Add the course under Courses, then import again.</p>` : '') +
+      (skipped ? `<p class="mu">${skipped} registry member(s) in the file were left unchanged.</p>` : '');
+  };
 };
 
 if (new URLSearchParams(location.search).has('reset')) recoveryView(); else render();
